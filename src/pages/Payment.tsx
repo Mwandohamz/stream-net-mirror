@@ -273,6 +273,7 @@ const Payment = () => {
         userEmail={email.trim()}
         priceUsd={discountedUsd}
         planId={plan?.id}
+        defaultCountryIso3={profile?.country_iso3}
         promoCode={promoValid ? promoCode.trim().toUpperCase() : undefined}
         discountPercent={promoValid ? promoDiscount : 0}
         termsAccepted={termsOk}

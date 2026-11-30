@@ -27,6 +27,8 @@ interface PaymentModalProps {
   planId?: string;
   /** True when the customer ticked the terms box on the checkout page. */
   termsAccepted?: boolean;
+  /** Registered country (ISO3); preselected when it is a supported payment country. */
+  defaultCountryIso3?: string | null;
 }
 
 
@@ -34,9 +36,16 @@ type Step = 1 | 2 | 3;
 
 const STEP_LABELS = ["Country & Price", "Phone & Pay", "Payment"];
 
-export default function PaymentModal({ isOpen, onClose, onSuccess, onFailure, userName, userEmail, promoCode, discountPercent = 0, priceUsd, planId, termsAccepted }: PaymentModalProps) {
+export default function PaymentModal({ isOpen, onClose, onSuccess, onFailure, userName, userEmail, promoCode, discountPercent = 0, priceUsd, planId, termsAccepted, defaultCountryIso3 }: PaymentModalProps) {
   const [step, setStep] = useState<Step>(1);
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
+  const appliedDefault = useRef<string | null>(null);
+  useEffect(() => {
+    const iso3 = defaultCountryIso3?.toUpperCase();
+    if (!iso3 || appliedDefault.current === iso3) return;
+    const match = SUPPORTED_COUNTRIES.find((c) => c.iso3 === iso3);
+    if (match) { appliedDefault.current = iso3; setCountry(match); }
+  }, [defaultCountryIso3]);
   const [selectedProvider, setSelectedProvider] = useState<ProviderConf | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneError, setPhoneError] = useState("");

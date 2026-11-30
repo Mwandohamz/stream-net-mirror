@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ALL_COUNTRIES, type WorldCountry } from "@/data/allCountries";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_KEY = "snm_display_country";
 
@@ -35,6 +36,27 @@ export const CurrencyProvider = ({ children }: { children: React.ReactNode }) =>
 
   useEffect(() => {
     setCountry(savedCountry());
+    let cancelled = false;
+    // Signed-in members default to the country they registered with; a manual
+    // pick this session still wins. Signing out returns to the public USD default.
+    const applyProfile = async (userId: string | null) => {
+      if (!userId) return;
+      const { data } = await supabase.from("profiles").select("country_iso3").eq("id", userId).maybeSingle();
+      if (cancelled || !data?.country_iso3) return;
+      if (window.sessionStorage.getItem(STORAGE_KEY)) return;
+      const match = ALL_COUNTRIES.find((c) => c.iso3 === data.country_iso3!.toUpperCase());
+      if (match) setCountry(match);
+    };
+    supabase.auth.getSession().then(({ data }) => applyProfile(data.session?.user.id ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        try { window.sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+        setCountry(FALLBACK);
+      } else if (event === "SIGNED_IN") {
+        setTimeout(() => applyProfile(session?.user.id ?? null), 0);
+      }
+    });
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
   }, []);
 
   const setCountryIso2 = useCallback((iso2: string) => {
