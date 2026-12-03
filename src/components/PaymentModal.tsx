@@ -40,6 +40,10 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, onFailure, us
   const [step, setStep] = useState<Step>(1);
   const [country, setCountry] = useState<Country>(DEFAULT_COUNTRY);
   const appliedDefault = useRef<string | null>(null);
+  // The registered country is the checkout default whenever it can be paid from;
+  // anything else falls back to the usual default.
+  const defaultCountryForProfile = () =>
+    SUPPORTED_COUNTRIES.find((c) => c.iso3 === defaultCountryIso3?.toUpperCase()) ?? DEFAULT_COUNTRY;
   useEffect(() => {
     const iso3 = defaultCountryIso3?.toUpperCase();
     if (!iso3 || appliedDefault.current === iso3) return;
@@ -100,7 +104,7 @@ export default function PaymentModal({ isOpen, onClose, onSuccess, onFailure, us
 
   const resetModal = () => {
     setStep(1);
-    setCountry(DEFAULT_COUNTRY);
+    setCountry(defaultCountryForProfile());
     setSelectedProvider(null);
     setPhoneNumber("");
     setPhoneError("");
