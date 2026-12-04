@@ -12,7 +12,8 @@ export const detectPlatform = (): string => {
 };
 
 /**
- * Signed-in accounts can download the APK. The apk-download function
+ * Signed-in accounts with active paid access (or admins) can download the APK.
+ * Unpaid accounts are sent to the payment page. The apk-download function
  * checks the session, logs the download and returns a short-lived link.
  */
 export const apkSignInDestination = (currentPath: string) =>
@@ -29,6 +30,10 @@ export async function downloadApk(): Promise<boolean> {
     const { data, error } = await supabase.functions.invoke("apk-download", {
       body: { platform: detectPlatform() },
     });
+    if ((error as { context?: Response } | null)?.context?.status === 403) {
+      window.location.assign("/payment");
+      return false;
+    }
     if (error || !data?.url) return false;
     await openDownloadUrl(data.url);
     return true;
