@@ -52,13 +52,7 @@ const AdminSettings = () => {
     let cancelled = false;
     if (settings[APP_APK_SETTING]) {
       setApkFileName(settings[APP_APK_SETTING]);
-      // The bucket is private: use a short-lived signed link.
-      supabase.storage
-        .from("app-files")
-        .createSignedUrl(settings[APP_APK_SETTING], 3600)
-        .then(({ data }) => {
-          if (!cancelled) setApkUrl(data?.signedUrl ?? null);
-        });
+      setApkUrl(settings[APP_APK_SETTING]);
     } else { setApkFileName(null); setApkUrl(null); }
     return () => {
       cancelled = true;
@@ -111,8 +105,7 @@ const AdminSettings = () => {
       // Publish the replacement first, so a failed upload never removes the current app.
       if (apkFileName) await supabase.storage.from("app-files").remove([apkFileName]);
       setApkFileName(fileName);
-      const { data } = await supabase.storage.from("app-files").createSignedUrl(fileName, 3600);
-      setApkUrl(data?.signedUrl ?? null);
+      setApkUrl(fileName);
       toast.success("APK uploaded successfully!");
     }
     setApkUploading(false);
@@ -307,11 +300,19 @@ const AdminSettings = () => {
                     <Trash2 size={16} />
                   </Button>
                 </div>
-                <a href={apkUrl} target="_blank" rel="noopener noreferrer">
-                  <Button size="sm" variant="outline" className="w-full border-border text-foreground gap-1">
-                    <Download size={14} /> Test Download
-                  </Button>
-                </a>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full border-border text-foreground gap-1"
+                  onClick={async () => {
+                    // Mint a 60-second link only when clicked, so no long-lived link exists.
+                    const { data } = await supabase.storage.from("app-files").createSignedUrl(apkUrl, 60, { download: true });
+                    if (data?.signedUrl) window.location.assign(data.signedUrl);
+                    else toast.error("Could not prepare download");
+                  }}
+                >
+                  <Download size={14} /> Test Download
+                </Button>
               </div>
             ) : (
               <div className="bg-secondary/50 border border-dashed border-border rounded-lg p-6 text-center">
