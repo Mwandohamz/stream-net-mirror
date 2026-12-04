@@ -41,6 +41,15 @@ serve(async (req) => {
   } catch { userId = null; }
   if (!userId) return json({ error: "Please sign in to download the app" }, 401);
 
+  // Only paid members (active access) and admins may download the app.
+  const [{ data: hasAccess }, { data: isAdmin }] = await Promise.all([
+    supabase.rpc("has_active_access", { _user_id: userId }),
+    supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+  ]);
+  if (hasAccess !== true && isAdmin !== true) {
+    return json({ error: "An active membership is required to download the app" }, 403);
+  }
+
   // Track the download; a logging failure must never block the file.
   try {
     await supabase.from("apk_downloads").insert({
